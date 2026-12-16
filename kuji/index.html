@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>一番くじ ONLINE - 이치방 쿠지 시뮬레이터</title>
+    <title>나무놀보 한나의 그랜드 쿠지 - HANNAH SPONSORED, YEONJIN DESIGNED</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tone.js: 외부 사운드 파일 없이 종이 찢어지는 소리 및 당첨 효과음 합성 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
@@ -118,12 +118,12 @@
                     一番くじ
                 </div>
                 <div>
-                    <div class="flex items-center gap-2">
-                        <span class="bg-black text-yellow-400 text-xs font-black px-2 py-0.5 rounded uppercase tracking-wider">ONLINE BOX</span>
-                        <span class="text-xs sm:text-sm font-bold text-yellow-100">페리페리(ペリペリ) 시뮬레이터</span>
+                    <div class="flex flex-col items-start gap-0.5">
+                        <span class="bg-black text-yellow-400 text-[10px] sm:text-xs font-black px-2 py-0.5 rounded uppercase tracking-wider">HANNAH SPONSORED, YEONJIN DESIGNED</span>
+                        <span class="text-xs sm:text-sm font-bold text-yellow-100">🦥 나무놀보 상품뽑기 시뮬레이터</span>
                     </div>
-                    <h1 class="text-base sm:text-xl font-black tracking-tight text-white drop-shadow">
-                        스페셜 에디션 제비뽑기 현황판
+                    <h1 class="text-base sm:text-xl font-black tracking-tight text-white drop-shadow mt-0.5">
+                        나무놀보 한나의 그랜드 쿠지 현황판
                     </h1>
                 </div>
             </div>
@@ -145,28 +145,27 @@
     <!-- 메인 컨텐츠 영역 (전체 화면에 현황판과 쿠지가 한눈에 보이도록 구성) -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 flex flex-col justify-between gap-4">
         
-        <!-- 실시간 경품 현황판 (Status Sheet - 실제 편의점/온라인 현황판 재현) -->
-        <section class="bg-neutral-900/95 border-2 border-yellow-500/80 rounded-2xl p-3 sm:p-4 shadow-2xl">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-neutral-700">
+        <!-- 실시간 경품 잔여 현황판 (이치방 쿠지 핵심 기능) -->
+        <section class="bg-neutral-900/90 border-2 border-neutral-700 rounded-2xl p-3 sm:p-4 shadow-2xl">
+            <div class="flex items-center justify-between mb-2.5 border-b border-neutral-700 pb-2">
                 <div class="flex items-center gap-2">
-                    <span class="inline-block w-3 h-3 rounded-full bg-red-500 animate-pulse"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
                     <h2 class="text-sm sm:text-base font-black text-yellow-400 tracking-wide">
-                        📋 실시간 경품 잔여 현황판
+                        실시간 경품 현황판
                     </h2>
                 </div>
-                <div class="flex items-center gap-3 text-xs sm:text-sm font-bold">
-                    <span class="text-neutral-300">남은 쿠지: <strong id="remainingCount" class="text-yellow-400 text-base sm:text-lg">11</strong> / <span id="totalCount">11</span>매</span>
-                    <span class="bg-red-600 text-white px-2.5 py-0.5 rounded-full text-xs">LAST ONE 대기중</span>
+                <div class="text-xs sm:text-sm font-bold text-neutral-300">
+                    남은 쿠지: <span id="remainingCount" class="text-yellow-400 font-black text-base sm:text-lg">27</span> / <span id="totalCount">27</span>매
                 </div>
             </div>
 
-            <!-- 등급별 남은 수량 카드 (A:1, B:2, C:2, D:1, E:4, F:16) -->
+            <!-- 등급별 남은 수량 카드 (A:1, B:2, C:2, D:2, E:4, F:16) -->
             <div id="statusGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-3">
                 <!-- JS로 동적 렌더링 -->
             </div>
         </section>
 
-        <!-- 쿠지 티켓 보드 (26장이 한 화면에 모두 보이도록 반응형 그리드 배치) -->
+        <!-- 쿠지 티켓 보드 (27장이 한 화면에 모두 보이도록 반응형 그리드 배치) -->
         <section class="flex-1 flex flex-col justify-center">
             <div class="flex items-center justify-between mb-2 px-1">
                 <p class="text-xs sm:text-sm text-neutral-300 font-medium">
@@ -175,9 +174,9 @@
                 <span class="text-[11px] sm:text-xs text-neutral-400">※ 무작위 셔플 완료</span>
             </div>
 
-            <!-- 26개 티켓 그리드: 한눈에 들어오도록 컴팩트하게 배치 -->
+            <!-- 27개 티켓 그리드: 한눈에 들어오도록 컴팩트하게 배치 -->
             <div id="kujiGrid" class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-7 gap-2 sm:gap-3">
-                <!-- JS로 26개의 쿠지 티켓 생성 -->
+                <!-- JS로 27개의 쿠지 티켓 생성 -->
             </div>
         </section>
 
@@ -217,17 +216,14 @@
                     </div>
 
                     <!-- 당첨 등급 표시 -->
-                    <div id="innerBadge" class="px-4 py-1 rounded-full text-sm font-black mb-1 shadow">
-                        당첨 등급
+                    <div id="innerBadge" class="px-4 py-1 rounded-full text-xs sm:text-sm font-black mb-1 shadow">
+                        축하합니다! 당첨 결과
                     </div>
-                    <div id="innerGradeText" class="font-display text-6xl sm:text-7xl tracking-tight text-red-600 drop-shadow-sm">
-                        A賞
+                    <div id="innerGradeText" class="font-display text-6xl sm:text-7xl tracking-tight drop-shadow-sm">
+                        A상
                     </div>
-                    <div id="innerPrizeName" class="mt-2 text-base sm:text-xl font-black text-neutral-900 text-center">
-                        마스터피스 스페셜 피규어
-                    </div>
-                    <div class="mt-3 text-[11px] font-bold text-neutral-400 border-t border-dashed border-neutral-300 pt-1.5 w-3/4 text-center">
-                        DOUBLE CHANCE CAMPAIGN CODE: 8492-1049-2026
+                    <div id="innerPrizeName" class="text-sm sm:text-lg font-black text-neutral-800 mt-1 text-center">
+                        전설의 주사위 투척기
                     </div>
                 </div>
 
@@ -290,18 +286,18 @@
 
     <script>
         // =========================================================================
-        // 1. 데이터 및 초기 설정 (A:1, B:2, C:2, D:1, E:4, F:16 = 총 26개)
+        // 1. 데이터 및 초기 설정 (A:1, B:2, C:2, D:2, E:4, F:16 = 총 27개)
         // =========================================================================
         const PRIZE_CONFIG = [
             { grade: 'A', label: 'A상', count: 1, name: '전설의 주사위 투척기', colorClass: 'grade-A', textColor: 'text-red-600' },
             { grade: 'B', label: 'B상', count: 2, name: '덱의 지배자', colorClass: 'grade-B', textColor: 'text-orange-600' },
             { grade: 'C', label: 'C상', count: 2, name: '정리의 달인', colorClass: 'grade-C', textColor: 'text-blue-600' },
-            { grade: 'D', label: 'D상', count: 1, name: '운명의 주사위창고', colorClass: 'grade-D', textColor: 'text-emerald-600' },
+            { grade: 'D', label: 'D상', count: 2, name: '프리미어 클리커', colorClass: 'grade-D', textColor: 'text-emerald-600' },
             { grade: 'E', label: 'E상', count: 4, name: '클리커', colorClass: 'grade-E', textColor: 'text-cyan-600' },
             { grade: 'F', label: 'F상', count: 16, name: '체력 회복 포션', colorClass: 'grade-F', textColor: 'text-purple-600' }
         ];
 
-        let tickets = [];           // 현재 박스의 26개 쿠지 상태 배열
+        let tickets = [];           // 현재 박스의 27개 쿠지 상태 배열
         let activeTicketIndex = null; // 현재 모달에서 열고 있는 티켓 인덱스
         let isOpenedInModal = false;  // 모달에서 개봉 완료 여부
         let soundEnabled = true;      // 효과음 활성화 여부
