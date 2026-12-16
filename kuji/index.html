@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>一番くじ ONLINE - 이치방 쿠지 시뮬레이터</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js: 외부 사운드 파일 없이 종이 찢어지는 소리 및 당첨 효과음 합성 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 이치방 쿠지 특유의 아케이드/복권 폰트 및 질감 설정 */
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #1a1a1a;
+            background-image: radial-gradient(#333 1px, transparent 1px);
+            background-size: 20px 20px;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+        }
+
+        .font-display {
+            font-family: 'Black Han Sans', sans-serif;
+        }
+
+        /* 이치방 쿠지 시그니처 스트라이프 헤더 */
+        .kuji-header-bg {
+            background: repeating-linear-gradient(
+                -45deg,
+                #e60012,
+                #e60012 15px,
+                #cc0010 15px,
+                #cc0010 30px
+            );
+        }
+
+        /* 쿠지 티켓 기본 스타일 (접힌 상태) */
+        .kuji-ticket {
+            position: relative;
+            background: linear-gradient(135deg, #fffdf7 0%, #f3ead8 100%);
+            border: 2px solid #222;
+            box-shadow: 0 6px 0 #111, 0 10px 15px rgba(0,0,0,0.4);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .kuji-ticket:not(.opened):hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 10px 0 #e60012, 0 14px 20px rgba(0,0,0,0.5);
+            border-color: #e60012;
+        }
+
+        .kuji-ticket:not(.opened):active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #111;
+        }
+
+        /* 티켓 왼쪽 절취선(점선) 효과 */
+        .perforation-line {
+            border-left: 2px dashed #999;
+        }
+
+        /* 이미 개봉된 티켓 스타일 */
+        .kuji-ticket.opened {
+            background: #2a2a2a;
+            border-color: #444;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.6);
+            cursor: default;
+        }
+
+        /* 등급별 뱃지 컬러 */
+        .grade-A { background: linear-gradient(135deg, #ff2a2a, #b80000); color: #fff; border: 2px solid #ffd700; }
+        .grade-B { background: linear-gradient(135deg, #ff8800, #cc5500); color: #fff; border: 2px solid #ffe680; }
+        .grade-C { background: linear-gradient(135deg, #0099ff, #0055cc); color: #fff; border: 2px solid #99d6ff; }
+        .grade-D { background: linear-gradient(135deg, #00b359, #007a3d); color: #fff; border: 2px solid #80ffbf; }
+        .grade-E { background: linear-gradient(135deg, #00bcd4, #00838f); color: #fff; border: 2px solid #84ffff; }
+        .grade-F { background: linear-gradient(135deg, #7c4dff, #4a148c); color: #fff; border: 2px solid #d1c4e9; }
+
+        /* 모달 내 종이 뜯기(Peel) 인터랙션 영역 */
+        .peel-stage {
+            perspective: 1200px;
+        }
+
+        /* 찢어지는 윗종이 (커버) */
+        .ticket-cover {
+            transform-origin: right center;
+            will-change: transform, clip-path;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.3);
+        }
+
+        /* 손가락 드래그 가이드 애니메이션 */
+        @keyframes swipeHint {
+            0%, 100% { transform: translateX(0); opacity: 0.9; }
+            50% { transform: translateX(40px); opacity: 0.4; }
+        }
+        .animate-swipe {
+            animation: swipeHint 1.4s infinite ease-in-out;
+        }
+
+        /* 당첨 반짝임 효과 */
+        @keyframes popReveal {
+            0% { transform: scale(0.85); opacity: 0.5; }
+            60% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popReveal 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-white">
+
+    <!-- 상단 이치방 쿠지 공식 스타일 헤더 -->
+    <header class="kuji-header-bg border-b-4 border-yellow-400 shadow-xl sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="bg-yellow-400 text-red-700 font-display text-2xl sm:text-3xl px-3 py-1 rounded-lg border-2 border-black shadow-md transform -rotate-2">
+                    一番くじ
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-black text-yellow-400 text-xs font-black px-2 py-0.5 rounded uppercase tracking-wider">ONLINE BOX</span>
+                        <span class="text-xs sm:text-sm font-bold text-yellow-100">페리페리(ペリペリ) 시뮬레이터</span>
+                    </div>
+                    <h1 class="text-base sm:text-xl font-black tracking-tight text-white drop-shadow">
+                        스페셜 에디션 제비뽑기 현황판
+                    </h1>
+                </div>
+            </div>
+
+            <!-- 컨트롤 버튼 (셔플/리셋 및 사운드 토글) -->
+            <div class="flex items-center gap-2">
+                <button id="soundToggleBtn" onclick="toggleSound()" class="bg-black/60 hover:bg-black text-yellow-300 border border-yellow-400/50 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                    <span id="soundIcon">🔊</span>
+                    <span class="hidden sm:inline">효과음 ON</span>
+                </button>
+                <button onclick="resetBoard()" class="bg-yellow-400 hover:bg-yellow-300 active:translate-y-0.5 text-black font-black px-4 py-2 rounded-xl text-xs sm:text-sm border-2 border-black shadow-[0_3px_0_#000] transition flex items-center gap-1.5">
+                    <span>🔄</span>
+                    <span>새 박스 셔플</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 (전체 화면에 현황판과 쿠지가 한눈에 보이도록 구성) -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 flex flex-col justify-between gap-4">
+        
+        <!-- 실시간 경품 현황판 (Status Sheet - 실제 편의점/온라인 현황판 재현) -->
+        <section class="bg-neutral-900/95 border-2 border-yellow-500/80 rounded-2xl p-3 sm:p-4 shadow-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-neutral-700">
+                <div class="flex items-center gap-2">
+                    <span class="inline-block w-3 h-3 rounded-full bg-red-500 animate-pulse"></span>
+                    <h2 class="text-sm sm:text-base font-black text-yellow-400 tracking-wide">
+                        📋 실시간 경품 잔여 현황판
+                    </h2>
+                </div>
+                <div class="flex items-center gap-3 text-xs sm:text-sm font-bold">
+                    <span class="text-neutral-300">남은 쿠지: <strong id="remainingCount" class="text-yellow-400 text-base sm:text-lg">11</strong> / <span id="totalCount">11</span>매</span>
+                    <span class="bg-red-600 text-white px-2.5 py-0.5 rounded-full text-xs">LAST ONE 대기중</span>
+                </div>
+            </div>
+
+            <!-- 등급별 남은 수량 카드 (A:1, B:2, C:2, D:1, E:4, F:16) -->
+            <div id="statusGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-3">
+                <!-- JS로 동적 렌더링 -->
+            </div>
+        </section>
+
+        <!-- 쿠지 티켓 보드 (26장이 한 화면에 모두 보이도록 반응형 그리드 배치) -->
+        <section class="flex-1 flex flex-col justify-center">
+            <div class="flex items-center justify-between mb-2 px-1">
+                <p class="text-xs sm:text-sm text-neutral-300 font-medium">
+                    👇 원하는 쿠지 티켓을 선택하여 <span class="text-yellow-400 font-bold">왼쪽에서 오른쪽으로</span> 찢어보세요!
+                </p>
+                <span class="text-[11px] sm:text-xs text-neutral-400">※ 무작위 셔플 완료</span>
+            </div>
+
+            <!-- 26개 티켓 그리드: 한눈에 들어오도록 컴팩트하게 배치 -->
+            <div id="kujiGrid" class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-7 gap-2 sm:gap-3">
+                <!-- JS로 26개의 쿠지 티켓 생성 -->
+            </div>
+        </section>
+
+        <!-- 하단 안내 배너 -->
+        <footer class="text-center text-[11px] sm:text-xs text-neutral-500 py-1">
+            BANDAI SPIRITS 스타일 이치방 쿠지 웹 인터랙티브 구현 · 모든 티켓은 100% 당첨됩니다.
+        </footer>
+    </main>
+
+    <!-- =====================================================================
+         쿠지 개봉(페리페리 - 왼쪽에서 오른쪽으로 뜯기) 인터랙티브 모달
+         ===================================================================== -->
+    <div id="peelModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+        <div class="w-full max-w-lg flex flex-col items-center">
+            
+            <!-- 상단 안내 문구 -->
+            <div id="modalInstruction" class="mb-4 text-center">
+                <span class="inline-block bg-yellow-400 text-black font-black text-xs px-3 py-1 rounded-full mb-1">
+                    TICKET NO. <span id="modalTicketNo">01</span>
+                </span>
+                <h3 class="text-xl sm:text-2xl font-black text-white drop-shadow">
+                    왼쪽 끝을 잡고 오른쪽으로 벗겨내세요!
+                </h3>
+                <p class="text-xs sm:text-sm text-neutral-300 mt-1">
+                    마우스 드래그 또는 손가락으로 밀어서 개봉 (끝까지 밀면 완전히 뜯어집니다)
+                </p>
+            </div>
+
+            <!-- 실제 쿠지 종이 뜯기 무대 (가로형 대형 티켓) -->
+            <div class="peel-stage relative w-full h-52 sm:h-64 select-none">
+                
+                <!-- 1. 안쪽 당첨 결과지 (미리 배치되어 있고 윗종이가 벗겨지면서 드러남) -->
+                <div id="ticketInner" class="absolute inset-0 rounded-2xl border-4 border-neutral-800 bg-white text-black shadow-2xl flex flex-col items-center justify-center p-4 overflow-hidden">
+                    <!-- 배경 워터마크 패턴 -->
+                    <div class="absolute inset-0 opacity-10 pointer-events-none flex items-center justify-center font-display text-8xl text-red-600 rotate-12">
+                        一番くじ
+                    </div>
+
+                    <!-- 당첨 등급 표시 -->
+                    <div id="innerBadge" class="px-4 py-1 rounded-full text-sm font-black mb-1 shadow">
+                        당첨 등급
+                    </div>
+                    <div id="innerGradeText" class="font-display text-6xl sm:text-7xl tracking-tight text-red-600 drop-shadow-sm">
+                        A賞
+                    </div>
+                    <div id="innerPrizeName" class="mt-2 text-base sm:text-xl font-black text-neutral-900 text-center">
+                        마스터피스 스페셜 피규어
+                    </div>
+                    <div class="mt-3 text-[11px] font-bold text-neutral-400 border-t border-dashed border-neutral-300 pt-1.5 w-3/4 text-center">
+                        DOUBLE CHANCE CAMPAIGN CODE: 8492-1049-2026
+                    </div>
+                </div>
+
+                <!-- 2. 바깥쪽 뜯어내는 윗종이 (왼쪽에서 오른쪽으로 드래그하여 벗겨냄) -->
+                <div id="ticketCover" class="ticket-cover absolute inset-0 rounded-2xl border-4 border-neutral-900 bg-gradient-to-br from-[#fffdf7] via-[#f7eedc] to-[#eadbc0] text-neutral-900 flex items-stretch cursor-grab active:cursor-grabbing overflow-hidden">
+                    
+                    <!-- 왼쪽 뜯는 손잡이 탭 (절취선 영역) -->
+                    <div class="w-16 sm:w-20 bg-red-600 text-white flex flex-col items-center justify-center border-r-4 border-dashed border-neutral-900 relative shrink-0">
+                        <span class="text-[10px] font-black tracking-widest uppercase writing-vertical">PEEL</span>
+                        <span class="text-2xl my-1">▶</span>
+                        <span class="text-[11px] font-black">뜯는곳</span>
+                        <!-- 절취선 톱니 장식 -->
+                        <div class="absolute -right-2 top-2 w-3 h-3 rounded-full bg-neutral-900"></div>
+                        <div class="absolute -right-2 bottom-2 w-3 h-3 rounded-full bg-neutral-900"></div>
+                    </div>
+
+                    <!-- 티켓 앞면 디자인 -->
+                    <div class="flex-1 p-4 sm:p-6 flex flex-col justify-between relative">
+                        <div class="flex justify-between items-start">
+                            <span class="bg-red-600 text-white font-display text-lg sm:text-xl px-2.5 py-0.5 rounded border-2 border-black">
+                                一番くじ
+                            </span>
+                            <span class="font-mono font-black text-neutral-500 text-sm">
+                                NO.<span id="coverTicketNo">01</span>
+                            </span>
+                        </div>
+
+                        <div class="my-auto text-center">
+                            <p class="text-xs sm:text-sm font-black text-red-600 tracking-widest mb-1">
+                                CHARACTER LOTTERY TICKET
+                            </p>
+                            <p class="text-lg sm:text-2xl font-black text-neutral-800">
+                                무엇이 나올까?!
+                            </p>
+                        </div>
+
+                        <!-- 드래그 유도 애니메이션 가이드 -->
+                        <div id="swipeGuide" class="flex items-center justify-center gap-2 text-red-600 font-black text-xs sm:text-sm animate-swipe">
+                            <span>👉 오른쪽으로 밀어서 개봉</span>
+                        </div>
+                    </div>
+
+                    <!-- 종이가 말려 올라가는 입체 그림자 효과 (JS로 동적 제어) -->
+                    <div id="curlShadow" class="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black/30 to-transparent pointer-events-none opacity-0"></div>
+                </div>
+
+            </div>
+
+            <!-- 하단 버튼 영역 -->
+            <div class="mt-6 flex items-center gap-3 w-full justify-center">
+                <button id="quickPeelBtn" onclick="completePeelAnimation()" class="bg-neutral-700 hover:bg-neutral-600 text-white font-bold px-5 py-3 rounded-xl text-sm border border-neutral-500 transition">
+                    ⚡ 한 번에 뜯기
+                </button>
+                <button id="closeModalBtn" onclick="closePeelModal()" class="hidden bg-yellow-400 hover:bg-yellow-300 text-black font-black px-8 py-3 rounded-xl text-base border-2 border-black shadow-[0_4px_0_#000] transition">
+                    확인 완료 (현황판으로)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. 데이터 및 초기 설정 (A:1, B:2, C:2, D:1, E:4, F:16 = 총 26개)
+        // =========================================================================
+        const PRIZE_CONFIG = [
+            { grade: 'A', label: 'A상', count: 1, name: '전설의 주사위 투척기', colorClass: 'grade-A', textColor: 'text-red-600' },
+            { grade: 'B', label: 'B상', count: 2, name: '덱의 지배자', colorClass: 'grade-B', textColor: 'text-orange-600' },
+            { grade: 'C', label: 'C상', count: 2, name: '정리의 달인', colorClass: 'grade-C', textColor: 'text-blue-600' },
+            { grade: 'D', label: 'D상', count: 1, name: '운명의 주사위창고', colorClass: 'grade-D', textColor: 'text-emerald-600' },
+            { grade: 'E', label: 'E상', count: 4, name: '클리커', colorClass: 'grade-E', textColor: 'text-cyan-600' },
+            { grade: 'F', label: 'F상', count: 16, name: '체력 회복 포션', colorClass: 'grade-F', textColor: 'text-purple-600' }
+        ];
+
+        let tickets = [];           // 현재 박스의 26개 쿠지 상태 배열
+        let activeTicketIndex = null; // 현재 모달에서 열고 있는 티켓 인덱스
+        let isOpenedInModal = false;  // 모달에서 개봉 완료 여부
+        let soundEnabled = true;      // 효과음 활성화 여부
+
+        // =========================================================================
+        // 2. Tone.js 사운드 합성기 (종이 찢어지는 '페리페리' 소리 & 당첨 팡파레)
+        // =========================================================================
+        let lastSoundTime = 0;
+
+        function playPaperRipSound(progress) {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            const now = Date.now();
+            // 너무 잦은 트리거 방지 (45ms 간격으로 타다닥 찢어지는 소리 구현)
+            if (now - lastSoundTime < 45) return;
+            lastSoundTime = now;
+
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                const noise = new Tone.NoiseSynth({
+                    noise: { type: 'white' },
+                    envelope: { attack: 0.005, decay: 0.04, sustain: 0 }
+                }).toDestination();
+                noise.volume.value = -12 + (progress * 6);
+                noise.triggerAttackRelease('32n');
+            } catch (e) { /* 오디오 컨텍스트 제한 예외 무시 */ }
+        }
+
+        function playRevealFanfare(grade) {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+
+                if (grade === 'A' || grade === 'B') {
+                    // 상위상 당첨 시 화려한 팡파레
+                    const now = Tone.now();
+                    synth.triggerAttackRelease(['C5', 'E5', 'G5'], '16n', now);
+                    synth.triggerAttackRelease(['D5', 'F#5', 'A5'], '16n', now + 0.12);
+                    synth.triggerAttackRelease(['E5', 'G#5', 'B5', 'E6'], '4n', now + 0.24);
+                } else {
+                    // 일반상 당첨 시 경쾌한 효과음
+                    const now = Tone.now();
+                    synth.triggerAttackRelease(['G4', 'B4', 'D5'], '16n', now);
+                    synth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now + 0.1);
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            const btn = document.getElementById('soundToggleBtn');
+            icon.textContent = soundEnabled ? '🔊' : '🔇';
+            btn.querySelector('span:last-child').textContent = soundEnabled ? '효과음 ON' : '효과음 OFF';
+        }
+
+        // =========================================================================
+        // 3. 피셔-예이츠(Fisher-Yates) 무작위 셔플 및 보드 초기화
+        // =========================================================================
+        function initBox() {
+            const pool = [];
+            PRIZE_CONFIG.forEach(item => {
+                for (let i = 0; i < item.count; i++) {
+                    pool.push({
+                        grade: item.grade,
+                        label: item.label,
+                        name: item.name,
+                        colorClass: item.colorClass,
+                        textColor: item.textColor,
+                        opened: false
+                    });
+                }
+            });
+
+            // 완벽한 무작위 셔플
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+
+            // 각 티켓에 1~11번 고유 위치 번호 부여
+            tickets = pool.map((ticket, idx) => ({
+                ...ticket,
+                ticketNumber: String(idx + 1).padStart(2, '0')
+            }));
+
+            renderStatusBoard();
+            renderKujiGrid();
+        }
+
+        function resetBoard() {
+            initBox();
+        }
+
+        // =========================================================================
+        // 4. 실시간 경품 현황판 및 전체 쿠지 그리드 렌더링
+        // =========================================================================
+        function renderStatusBoard() {
+            const statusGrid = document.getElementById('statusGrid');
+            const remainingCountEl = document.getElementById('remainingCount');
+            const totalCountEl = document.getElementById('totalCount');
+
+            const total = tickets.length;
+            const remaining = tickets.filter(t => !t.opened).length;
+
+            totalCountEl.textContent = total;
+            remainingCountEl.textContent = remaining;
+
+            statusGrid.innerHTML = PRIZE_CONFIG.map(cfg => {
+                const leftCount = tickets.filter(t => t.grade === cfg.grade && !t.opened).length;
+                const isSoldOut = leftCount === 0;
+
+                return `
+                    <div class="relative rounded-xl p-2 sm:p-3 border ${isSoldOut ? 'bg-neutral-800/60 border-neutral-700 opacity-50' : 'bg-neutral-800 border-neutral-600'} flex flex-col items-center text-center transition">
+                        <span class="${cfg.colorClass} text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-md shadow-sm mb-1">
+                            ${cfg.label}
+                        </span>
+                        <div class="text-[10px] sm:text-xs text-neutral-300 font-bold line-clamp-1 mb-1">
+                            ${cfg.name}
+                        </div>
+                        <div class="mt-auto font-mono text-sm sm:text-lg font-black ${isSoldOut ? 'text-neutral-500 line-through' : 'text-yellow-400'}">
+                            ${leftCount}<span class="text-[10px] sm:text-xs text-neutral-400 font-normal">/${cfg.count}</span>
+                        </div>
+                        ${isSoldOut ? '<span class="absolute inset-0 flex items-center justify-center bg-black/50 rounded-xl font-black text-red-500 text-xs sm:text-sm tracking-widest rotate-[-12deg]">SOLD OUT</span>' : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderKujiGrid() {
+            const grid = document.getElementById('kujiGrid');
+            grid.innerHTML = tickets.map((ticket, index) => {
+                if (ticket.opened) {
+                    // 이미 열어서 확인한 쿠지는 오픈된 상태로 결과 표시
+                    return `
+                        <div class="kuji-ticket opened rounded-xl p-2 sm:p-2.5 h-24 sm:h-28 flex flex-col justify-between relative overflow-hidden">
+                            <div class="flex justify-between items-center text-[10px] text-neutral-400 font-mono">
+                                <span>NO.${ticket.ticketNumber}</span>
+                                <span class="bg-neutral-700 text-neutral-300 px-1 py-0.5 rounded text-[9px]">개봉됨</span>
+                            </div>
+                            <div class="my-auto flex flex-col items-center justify-center">
+                                <span class="${ticket.colorClass} font-display text-lg sm:text-xl px-2.5 py-0.5 rounded-lg shadow">
+                                    ${ticket.label}
+                                </span>
+                                <span class="text-[10px] sm:text-[11px] text-neutral-300 font-bold mt-1 text-center line-clamp-1">
+                                    ${ticket.name}
+                                </span>
+                            </div>
+                            <!-- 뜯겨나간 종이 흔적 장식 -->
+                            <div class="absolute top-0 bottom-0 left-0 w-1.5 bg-red-600/40"></div>
+                        </div>
+                    `;
+                } else {
+                    // 아직 열지 않은 미개봉 쿠지 티켓
+                    return `
+                        <button onclick="openPeelModal(${index})" class="kuji-ticket rounded-xl p-0 h-24 sm:h-28 flex items-stretch text-left overflow-hidden group focus:outline-none">
+                            <!-- 왼쪽 절취선 탭 -->
+                            <div class="w-5 sm:w-6 bg-red-600 group-hover:bg-red-500 text-white flex flex-col items-center justify-center border-r-2 border-dashed border-neutral-800 shrink-0 transition-colors">
+                                <span class="text-[8px] font-black tracking-tighter">▶</span>
+                            </div>
+                            <!-- 티켓 본문 -->
+                            <div class="flex-1 p-1.5 sm:p-2 flex flex-col justify-between text-neutral-900">
+                                <div class="flex justify-between items-center">
+                                    <span class="bg-red-600 text-white font-display text-[11px] sm:text-xs px-1.5 py-0.5 rounded border border-black">
+                                        一番くじ
+                                    </span>
+                                    <span class="font-mono font-black text-[11px] text-neutral-500">
+                                        #${ticket.ticketNumber}
+                                    </span>
+                                </div>
+                                <div class="my-auto text-center">
+                                    <span class="inline-block bg-yellow-300 border border-black text-black font-black text-[9px] sm:text-[11px] px-1.5 py-0.5 rounded-full shadow-sm group-hover:scale-105 transition-transform">
+                                        터치해서 뜯기
+                                    </span>
+                                </div>
+                                <div class="text-[8px] sm:text-[9px] text-neutral-500 font-bold text-right">
+                                    BANDAI SPIRITS
+                                </div>
+                            </div>
+                        </button>
+                    `;
+                }
+            }).join('');
+        }
+
+        // =========================================================================
+        // 5. 왼쪽에서 오른쪽으로 종이를 벗겨내는(Peel) 제스처 인터랙션 로직
+        // =========================================================================
+        const peelModal = document.getElementById('peelModal');
+        const ticketCover = document.getElementById('ticketCover');
+        const curlShadow = document.getElementById('curlShadow');
+        const swipeGuide = document.getElementById('swipeGuide');
+        const quickPeelBtn = document.getElementById('quickPeelBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+
+        let isDragging = false;
+        let startX = 0;
+        let currentProgress = 0; // 0 (닫힘) ~ 1 (완전히 벗겨짐)
+
+        function openPeelModal(index) {
+            if (tickets[index].opened) return;
+
+            activeTicketIndex = index;
+            isOpenedInModal = false;
+            currentProgress = 0;
+
+            const ticket = tickets[index];
+
+            // 모달 내 텍스트 및 결과 세팅
+            document.getElementById('modalTicketNo').textContent = ticket.ticketNumber;
+            document.getElementById('coverTicketNo').textContent = ticket.ticketNumber;
+
+            const innerBadge = document.getElementById('innerBadge');
+            innerBadge.className = `px-4 py-1 rounded-full text-xs sm:text-sm font-black mb-1 shadow ${ticket.colorClass}`;
+            innerBadge.textContent = '축하합니다! 당첨 결과';
+
+            const innerGradeText = document.getElementById('innerGradeText');
+            innerGradeText.textContent = ticket.label;
+            innerGradeText.className = `font-display text-6xl sm:text-7xl tracking-tight drop-shadow-sm ${ticket.textColor}`;
+
+            document.getElementById('innerPrizeName').textContent = ticket.name;
+
+            // 커버 상태 초기화 (완전히 덮인 상태)
+            resetCoverVisuals();
+
+            // 버튼 초기화
+            quickPeelBtn.classList.remove('hidden');
+            closeModalBtn.classList.add('hidden');
+            swipeGuide.classList.remove('hidden');
+
+            // 모달 표시
+            peelModal.classList.remove('hidden');
+            peelModal.classList.add('flex');
+        }
+
+        function resetCoverVisuals() {
+            ticketCover.style.transition = 'none';
+            ticketCover.style.clipPath = 'inset(0 0 0 0%)';
+            ticketCover.style.transform = 'translateX(0px) rotateY(0deg)';
+            ticketCover.style.opacity = '1';
+            ticketCover.style.pointerEvents = 'auto';
+            curlShadow.style.opacity = '0';
+            curlShadow.style.left = '0%';
+        }
+
+        // 진행도(0~1)에 따라 왼쪽에서 오른쪽으로 종이가 벗겨지는 시각 효과 업데이트
+        function updatePeelVisuals(progress) {
+            currentProgress = Math.max(0, Math.min(1, progress));
+            const percent = currentProgress * 100;
+
+            // clip-path의 left 값을 늘려서 왼쪽에서 오른쪽으로 종이가 뜯겨나가는 효과 구현
+            ticketCover.style.clipPath = `inset(0 0 0 ${percent}%)`;
+            
+            // 종이가 뜯기면서 살짝 들리는 입체감
+            const slightMove = currentProgress * 18;
+            ticketCover.style.transform = `translateX(${slightMove}px)`;
+
+            // 절취선 경계에 종이 말림 그림자 이동
+            curlShadow.style.opacity = currentProgress > 0.02 ? '0.85' : '0';
+            curlShadow.style.left = `${percent}%`;
+
+            if (currentProgress > 0.05) {
+                swipeGuide.classList.add('hidden');
+                playPaperRipSound(currentProgress);
+            }
+
+            // 65% 이상 벗겨지면 자동으로 끝까지 시원하게 뜯어짐!
+            if (currentProgress >= 0.65 && !isOpenedInModal) {
+                completePeelAnimation();
+            }
+        }
+
+        // 완전히 뜯어졌을 때의 완료 연출
+        function completePeelAnimation() {
+            if (isOpenedInModal) return;
+            isOpenedInModal = true;
+            isDragging = false;
+
+            const ticket = tickets[activeTicketIndex];
+            ticket.opened = true;
+
+            // 종이가 오른쪽 끝까지 날아가며 사라지는 애니메이션
+            ticketCover.style.transition = 'all 0.35s cubic-bezier(0.25, 1, 0.5, 1)';
+            ticketCover.style.clipPath = 'inset(0 0 0 100%)';
+            ticketCover.style.transform = 'translateX(60px) rotate(4deg)';
+            ticketCover.style.opacity = '0';
+            ticketCover.style.pointerEvents = 'none';
+
+            // 결과지 팝업 강조 애니메이션 및 효과음
+            const ticketInner = document.getElementById('ticketInner');
+            ticketInner.classList.remove('animate-pop');
+            void ticketInner.offsetWidth; // 리플로우 트리거
+            ticketInner.classList.add('animate-pop');
+
+            playRevealFanfare(ticket.grade);
+
+            // 버튼 전환 (한 번에 뜯기 숨김 -> 확인 완료 표시)
+            quickPeelBtn.classList.add('hidden');
+            closeModalBtn.classList.remove('hidden');
+
+            // 뒷배경 현황판 및 그리드 즉시 갱신
+            renderStatusBoard();
+            renderKujiGrid();
+        }
+
+        function closePeelModal() {
+            peelModal.classList.add('hidden');
+            peelModal.classList.remove('flex');
+            activeTicketIndex = null;
+        }
+
+        // 마우스 & 터치 드래그 이벤트 바인딩 (왼쪽 -> 오른쪽 스와이프)
+        function handleDragStart(clientX) {
+            if (isOpenedInModal) return;
+            isDragging = true;
+            startX = clientX;
+            ticketCover.style.transition = 'none';
+        }
+
+        function handleDragMove(clientX) {
+            if (!isDragging || isOpenedInModal) return;
+            const rect = ticketCover.getBoundingClientRect();
+            const deltaX = clientX - startX;
+            // 티켓 전체 너비 대비 오른쪽으로 이동한 비율 계산
+            const progress = deltaX / (rect.width * 0.85);
+            updatePeelVisuals(progress);
+        }
+
+        function handleDragEnd() {
+            if (!isDragging || isOpenedInModal) return;
+            isDragging = false;
+
+            // 65% 미만으로 뜯다가 손을 떼면 종이가 다시 원래대로 살짝 복원됨 (실제 종이 탄성 느낌)
+            if (currentProgress < 0.65) {
+                ticketCover.style.transition = 'all 0.25s ease-out';
+                updatePeelVisuals(0);
+                swipeGuide.classList.remove('hidden');
+            }
+        }
+
+        // 마우스 이벤트
+        ticketCover.addEventListener('mousedown', (e) => handleDragStart(e.clientX));
+        window.addEventListener('mousemove', (e) => handleDragMove(e.clientX));
+        window.addEventListener('mouseup', handleDragEnd);
+
+        // 모바일 터치 이벤트
+        ticketCover.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) handleDragStart(e.touches[0].clientX);
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+            if (isDragging && e.touches.length > 0) {
+                handleDragMove(e.touches[0].clientX);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', handleDragEnd);
+
+        // 초기 실행
+        window.onload = () => {
+            initBox();
+        };
+    </script>
+</body>
+</html>
