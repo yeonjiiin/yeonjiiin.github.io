@@ -155,17 +155,17 @@
                     </h2>
                 </div>
                 <div class="text-xs sm:text-sm font-bold text-neutral-300">
-                    남은 쿠지: <span id="remainingCount" class="text-yellow-400 font-black text-base sm:text-lg">27</span> / <span id="totalCount">27</span>매
+                    남은 쿠지: <span id="remainingCount" class="text-yellow-400 font-black text-base sm:text-lg">26</span> / <span id="totalCount">26</span>매
                 </div>
             </div>
 
-            <!-- 등급별 남은 수량 카드 (A:1, B:2, C:2, D:2, E:4, F:16) -->
+            <!-- 등급별 남은 수량 카드 (A:1, B:2, C:2, D:3, E:4, F:14) -->
             <div id="statusGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-3">
-                <!-- JS로 동적 렌더링 -->
+                <!-- JS로 각 등급별 카드 생성 -->
             </div>
         </section>
 
-        <!-- 쿠지 티켓 보드 (27장이 한 화면에 모두 보이도록 반응형 그리드 배치) -->
+        <!-- 쿠지 티켓 보드 (26장이 한 화면에 모두 보이도록 반응형 그리드 배치) -->
         <section class="flex-1 flex flex-col justify-center">
             <div class="flex items-center justify-between mb-2 px-1">
                 <p class="text-xs sm:text-sm text-neutral-300 font-medium">
@@ -174,9 +174,9 @@
                 <span class="text-[11px] sm:text-xs text-neutral-400">※ 무작위 셔플 완료</span>
             </div>
 
-            <!-- 27개 티켓 그리드: 한눈에 들어오도록 컴팩트하게 배치 -->
+            <!-- 26개 티켓 그리드: 한눈에 들어오도록 컴팩트하게 배치 -->
             <div id="kujiGrid" class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-7 gap-2 sm:gap-3">
-                <!-- JS로 27개의 쿠지 티켓 생성 -->
+                <!-- JS로 26개의 쿠지 티켓 생성 -->
             </div>
         </section>
 
@@ -286,18 +286,18 @@
 
     <script>
         // =========================================================================
-        // 1. 데이터 및 초기 설정 (A:1, B:2, C:2, D:2, E:4, F:16 = 총 27개)
+        // 1. 데이터 및 초기 설정 (A:1, B:2, C:2, D:3, E:4, F:14 = 총 26개)
         // =========================================================================
         const PRIZE_CONFIG = [
             { grade: 'A', label: 'A상', count: 1, name: '전설의 주사위 투척기', colorClass: 'grade-A', textColor: 'text-red-600' },
             { grade: 'B', label: 'B상', count: 2, name: '덱의 지배자', colorClass: 'grade-B', textColor: 'text-orange-600' },
             { grade: 'C', label: 'C상', count: 2, name: '정리의 달인', colorClass: 'grade-C', textColor: 'text-blue-600' },
-            { grade: 'D', label: 'D상', count: 2, name: '프리미어 클리커', colorClass: 'grade-D', textColor: 'text-emerald-600' },
-            { grade: 'E', label: 'E상', count: 4, name: '클리커', colorClass: 'grade-E', textColor: 'text-cyan-600' },
-            { grade: 'F', label: 'F상', count: 16, name: '체력 회복 포션', colorClass: 'grade-F', textColor: 'text-purple-600' }
+            { grade: 'D', label: 'D상', count: 3, name: '창조주의 딸깍석', colorClass: 'grade-D', textColor: 'text-emerald-600' },
+            { grade: 'E', label: 'E상', count: 4, name: '각성의 딸깍석', colorClass: 'grade-E', textColor: 'text-cyan-600' },
+            { grade: 'F', label: 'F상', count: 14, name: '체력 회복 포션', colorClass: 'grade-F', textColor: 'text-purple-600' }
         ];
 
-        let tickets = [];           // 현재 박스의 27개 쿠지 상태 배열
+        let tickets = [];           // 현재 박스의 26개 쿠지 상태 배열
         let activeTicketIndex = null; // 현재 모달에서 열고 있는 티켓 인덱스
         let isOpenedInModal = false;  // 모달에서 개봉 완료 여부
         let soundEnabled = true;      // 효과음 활성화 여부
