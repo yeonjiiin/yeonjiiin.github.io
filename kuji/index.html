@@ -75,6 +75,8 @@
         .grade-D { background: linear-gradient(135deg, #00b359, #007a3d); color: #fff; border: 2px solid #80ffbf; }
         .grade-E { background: linear-gradient(135deg, #00bcd4, #00838f); color: #fff; border: 2px solid #84ffff; }
         .grade-F { background: linear-gradient(135deg, #7c4dff, #4a148c); color: #fff; border: 2px solid #d1c4e9; }
+        .grade-G { background: linear-gradient(135deg, #ec4899, #be185d); color: #fff; border: 2px solid #fbcfe8; }
+        .grade-H { background: linear-gradient(135deg, #64748b, #334155); color: #fff; border: 2px solid #cbd5e1; }
 
         /* 모달 내 종이 뜯기(Peel) 인터랙션 영역 */
         .peel-stage {
@@ -159,8 +161,8 @@
                 </div>
             </div>
 
-            <!-- 등급별 남은 수량 카드 (A:1, B:2, C:2, D:3, E:4, F:14) -->
-            <div id="statusGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-3">
+            <!-- 등급별 남은 수량 카드 (A:1, B:3, C:2, D:2, E:3, F:3, G:4, H:8) -->
+            <div id="statusGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 sm:gap-2">
                 <!-- JS로 각 등급별 카드 생성 -->
             </div>
         </section>
@@ -182,7 +184,8 @@
 
         <!-- 하단 안내 배너 -->
         <footer class="text-center text-[11px] sm:text-xs text-neutral-500 py-1">
-            BANDAI SPIRITS 스타일 이치방 쿠지 웹 인터랙티브 구현 · 모든 티켓은 100% 당첨됩니다.
+            <div>나무놀보 크리스마스 파티에 오신 것을 환영합니다.</div>
+            <div class="mt-0.5 text-[10px] sm:text-[11px] text-neutral-400">기획 및 총괄: 김한나, 제작: 이연진, 보드게임 협찬: 백종웅, 강성제</div>
         </footer>
     </main>
 
@@ -253,7 +256,7 @@
 
                         <div class="my-auto text-center">
                             <p class="text-xs sm:text-sm font-black text-red-600 tracking-widest mb-1">
-                                CHARACTER LOTTERY TICKET
+                                NOLBO LOTTERY TICKET
                             </p>
                             <p class="text-lg sm:text-2xl font-black text-neutral-800">
                                 무엇이 나올까?!
@@ -286,15 +289,17 @@
 
     <script>
         // =========================================================================
-        // 1. 데이터 및 초기 설정 (A:1, B:2, C:2, D:3, E:4, F:14 = 총 26개)
+        // 1. 데이터 및 초기 설정 (A:1, B:3, C:2, D:2, E:3, F:3, G:4, H:8 = 총 26개)
         // =========================================================================
         const PRIZE_CONFIG = [
             { grade: 'A', label: 'A상', count: 1, name: '전설의 주사위 투척기', colorClass: 'grade-A', textColor: 'text-red-600' },
-            { grade: 'B', label: 'B상', count: 2, name: '덱의 지배자', colorClass: 'grade-B', textColor: 'text-orange-600' },
-            { grade: 'C', label: 'C상', count: 2, name: '정리의 달인', colorClass: 'grade-C', textColor: 'text-blue-600' },
-            { grade: 'D', label: 'D상', count: 3, name: '창조주의 딸깍석', colorClass: 'grade-D', textColor: 'text-emerald-600' },
-            { grade: 'E', label: 'E상', count: 4, name: '각성의 딸깍석', colorClass: 'grade-E', textColor: 'text-cyan-600' },
-            { grade: 'F', label: 'F상', count: 14, name: '체력 회복 포션', colorClass: 'grade-F', textColor: 'text-purple-600' }
+            { grade: 'B', label: 'B상', count: 3, name: '긴장감의 지배자', colorClass: 'grade-B', textColor: 'text-orange-600' },
+            { grade: 'C', label: 'C상', count: 2, name: '덱의 지배자', colorClass: 'grade-C', textColor: 'text-blue-600' },
+            { grade: 'D', label: 'D상', count: 2, name: '정리의 달인', colorClass: 'grade-D', textColor: 'text-emerald-600' },
+            { grade: 'E', label: 'E상', count: 3, name: '창조주의 딸깍석', colorClass: 'grade-E', textColor: 'text-cyan-600' },
+            { grade: 'F', label: 'F상', count: 3, name: '확률의 지배자', colorClass: 'grade-F', textColor: 'text-purple-600' },
+            { grade: 'G', label: 'G상', count: 4, name: '각성의 딸깍석', colorClass: 'grade-G', textColor: 'text-pink-600' },
+            { grade: 'H', label: 'H상', count: 8, name: '체력 회복 포션', colorClass: 'grade-H', textColor: 'text-slate-600' }
         ];
 
         let tickets = [];           // 현재 박스의 26개 쿠지 상태 배열
